@@ -14,7 +14,7 @@ namespace EventBookingPortal.API.Controllers
             _roleService = roleService;
         }
 
-        [HttpGet]
+        [HttpGet] // We don't restrict this so the frontend can easily grab the list of available roles for the signup page
         public async Task<IActionResult> GetAll()
         {
             var roles = await _roleService.GetAllRolesAsync();

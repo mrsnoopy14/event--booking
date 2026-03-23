@@ -19,7 +19,7 @@ namespace EventBookingPortal.API.Controllers
 
         /// <summary>Get all events with optional filtering and pagination.</summary>
         [HttpGet]
-        [AllowAnonymous]
+        [AllowAnonymous] // Anyone surfing the site should be able to see upcoming events
         public async Task<IActionResult> GetAll(
             [FromQuery] string? search,
             [FromQuery] string? location,
@@ -30,6 +30,7 @@ namespace EventBookingPortal.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10)
         {
+            // Sanity check page numbers just in case the frontend sends something weird
             if (page < 1) page = 1;
             if (pageSize < 1 || pageSize > 100) pageSize = 10;
 
@@ -45,6 +46,7 @@ namespace EventBookingPortal.API.Controllers
                 PageSize = pageSize
             };
 
+            // Grab the filtered slice of events plus the total count (useful for pagination math)
             var (items, totalCount) = await _eventService.GetAllEventsAsync(filters);
 
             return Ok(new
@@ -63,6 +65,8 @@ namespace EventBookingPortal.API.Controllers
         public async Task<IActionResult> GetById(int id)
         {
             var ev = await _eventService.GetEventByIdAsync(id);
+            
+            // Return a 404 if someone tries to look up an event that doesn't exist anymore
             if (ev == null)
                 return NotFound(new { error = $"Event with ID {id} not found." });
 
@@ -71,16 +75,20 @@ namespace EventBookingPortal.API.Controllers
 
         /// <summary>Create a new event. Admin only.</summary>
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin")] // Guard this! We don't want regular users creating events.
         public async Task<IActionResult> Create([FromBody] CreateEventDto dto)
         {
+            // The framework auto-validates based on DTO attributes, so bounce them back if invalid
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
+            // Pluck the Admin's user ID right out of their JWT
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                           ?? User.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)!);
 
             var created = await _eventService.AddEventAsync(dto, userId);
+            
+            // Return 201 Created Status with a link to the new resource
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 

@@ -3,10 +3,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EventBookingPortal.API.DTOs
 {
+    // Getting the data ready for creating a brand new event
     public class CreateEventDto
     {
         [Required]
-        [MaxLength(200)]
+        [MaxLength(200)] // Let's keep titles reasonable
         public string Title { get; set; } = null!;
 
         [Required]
@@ -20,9 +21,9 @@ namespace EventBookingPortal.API.DTOs
         public DateTime EventDate { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "TotalSeats must be at least 1.")]
-        public int TotalSeats { get; set; }
+        public int TotalSeats { get; set; } // The max capacity of the venue
 
         [Range(0, double.MaxValue)]
-        public decimal Price { get; set; }
+        public decimal Price { get; set; } // Ticket price
     }
 }
